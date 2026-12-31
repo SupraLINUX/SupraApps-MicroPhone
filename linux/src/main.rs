@@ -1,5 +1,6 @@
 mod app;
 mod audio;
+mod desktop_install;
 mod discovery;
 mod jitter;
 mod protocol;
@@ -29,6 +30,9 @@ USO:
 OPCIONES:
     -p, --port <PUERTO>   Puerto TCP/UDP de escucha (por defecto 47800)
         --headless        No abre la interfaz gráfica (modo servidor)
+        --install         Instala el acceso en el menú de aplicaciones con su ícono
+                          (copia el AppImage a ~/.local/bin y usa el id com.microphone.app)
+        --uninstall       Quita el acceso del menú y los íconos instalados
     -h, --help            Muestra esta ayuda
     -V, --version         Muestra la versión
 ";
@@ -53,6 +57,20 @@ fn main() {
                 }
             }
             "--headless" => headless = true,
+            "--install" => {
+                if let Err(e) = desktop_install::install() {
+                    eprintln!("[microphone] {e}");
+                    std::process::exit(1);
+                }
+                return;
+            }
+            "--uninstall" => {
+                if let Err(e) = desktop_install::uninstall() {
+                    eprintln!("[microphone] {e}");
+                    std::process::exit(1);
+                }
+                return;
+            }
             "--help" | "-h" => {
                 println!("{HELP}");
                 return;
