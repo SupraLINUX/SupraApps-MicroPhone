@@ -129,7 +129,7 @@ fn main() {
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_inner_size([500.0, 720.0])
         .with_min_inner_size([440.0, 560.0])
-        .with_app_id("microphone")
+        .with_app_id("com.microphone.app")
         .with_title("MicroPhone");
     if let Some(icon) = load_icon() {
         viewport = viewport.with_icon(icon);
@@ -244,7 +244,9 @@ fn local_ips() -> Vec<String> {
 }
 
 fn load_icon() -> Option<std::sync::Arc<eframe::egui::IconData>> {
-    let data = include_bytes!("../assets/icon-256.png");
+    // 128x128: un PNG de 256x256 genera un pedido X11 (_NET_WM_ICON) demasiado
+    // grande que XWayland descarta en silencio y la ventana queda sin icono.
+    let data = include_bytes!("../assets/icon-128.png");
     let decoder = png::Decoder::new(std::io::Cursor::new(&data[..]));
     let mut reader = decoder.read_info().ok()?;
     let mut buf = vec![0u8; reader.output_buffer_size()];
@@ -264,3 +266,4 @@ fn load_icon() -> Option<std::sync::Arc<eframe::egui::IconData>> {
         height: info.height,
     }))
 }
+

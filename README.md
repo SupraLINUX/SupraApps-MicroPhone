@@ -26,6 +26,7 @@ Android (AudioRecord 48 kHz mono) ──TCP handshake + UDP audio──▶ Linux
 - **Detalles técnicos**: sección colapsable con estado del servidor y del micrófono virtual, nombre del equipo, direcciones IP, cliente conectado y formato de audio.
 - **Pie**: selector de **Tema** (*Auto* / *Claro* / *Oscuro*), interruptor *Mantener abierto en la bandeja al cerrar* y versión. En modo *Auto* sigue la preferencia del sistema consultando el XDG Desktop Portal (`org.freedesktop.appearance / color-scheme`) y escuchando sus cambios en vivo, independientemente de que la ventana corra por X11/XWayland o Wayland. La preferencia elegida se guarda en `~/.config/microphone/config.json`.
 - **Temas**: paleta oscura y paleta clara con el mismo layout y jerarquía.
+- **Icono e integración**: la app usa el identificador `com.microphone.app` (WM_CLASS/app_id, archivo `.desktop` y juego de iconos 128/256/512 + `.DirIcon` dentro del AppImage) para que el icono correcto aparezca en la barra de tareas y en el menú inicio al integrar el AppImage con Gearlever o AppImageLauncher.
 - **Tipografía**: Inter embebida en el binario (Regular, Medium, SemiBold y Bold; licencia SIL OFL en `linux/assets/fonts/`).
 - **Bandeja del sistema**: al cerrar la ventana la app queda en segundo plano si está marcada la opción *Mantener abierto en la bandeja al cerrar la ventana*. El menú del icono permite **Mostrar ventana**, **Desconectar teléfono**, **Silenciar micrófono** y **Salir**; un clic en el icono vuelve a mostrar la ventana.
 - **Instancia única**: si abrís la app dos veces, la segunda instancia muestra un aviso (“ya hay otra instancia abierta”) y se cierra sin crear otro micrófono virtual ni un anuncio mDNS duplicado.
@@ -37,6 +38,7 @@ Android (AudioRecord 48 kHz mono) ──TCP handshake + UDP audio──▶ Linux
 ### App Android
 
 - Lista de computadoras encontradas en la red; un toque en una tarjeta conecta. La app verifica cada segundo que cada computadora listada siga aceptando conexiones: si cerrás la app de Linux, la tarjeta desaparece en pocos segundos aunque Android conserve entradas viejas en su caché mDNS; cuando la volvés a abrir, reaparece sola.
+- **Tema claro/oscuro**: sigue automáticamente la preferencia del sistema (modo claro u oscuro de Android), con las mismas paletas que la app de Linux (incluidas las barras de estado/navegación).
 - Mientras transmite muestra el nivel del micrófono, tiempo, frames enviados y un botón **Desconectar**; también aparece una notificación persistente con acción **Detener**.
 - La transmisión sigue funcionando con la pantalla apagada (servicio en primer plano de tipo micrófono + wake lock + Wi-Fi lock). En el borde inferior hay un acceso directo para desactivar la optimización de batería si el sistema corta la transmisión al bloquear el teléfono.
 - ¿No aparece la computadora? Se puede tocar **Buscar de nuevo** o abrir **“¿No aparece tu computadora?”** para ingresar la IP manualmente (por defecto puerto 47800).
