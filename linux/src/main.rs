@@ -6,6 +6,7 @@ mod protocol;
 mod pulse;
 mod server;
 mod state;
+mod theme;
 mod tray;
 mod virtual_mic;
 
