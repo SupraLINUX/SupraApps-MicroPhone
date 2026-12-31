@@ -102,11 +102,20 @@ fn setup_style(ctx: &egui::Context) {
         visuals.hyperlink_color = pal.accent;
         visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, pal.border);
         visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, pal.text);
+        // La barra de scroll flotante de egui pinta el tirador con el `fg_stroke`
+        // de los widgets inactivo/hover/activo: sin esto, en tema claro hereda el
+        // gris casi negro del tema por defecto y se ve una barra negra.
+        visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, pal.scroll_handle);
+        visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, pal.scroll_handle_hover);
+        visuals.widgets.active.fg_stroke = Stroke::new(1.0, pal.scroll_handle_active);
+        visuals.extreme_bg_color = pal.bg;
         visuals.selection.bg_fill = alpha(pal.accent, 70);
         visuals.selection.stroke = Stroke::new(1.0, pal.accent);
 
         let mut style = (*ctx.style_of(theme)).clone();
         style.visuals = visuals;
+        style.spacing.scroll = egui::style::ScrollStyle::floating();
+        style.spacing.scroll.bar_width = 8.0;
         style.spacing.item_spacing = Vec2::new(8.0, 8.0);
         style.spacing.button_padding = Vec2::new(10.0, 6.0);
         style
@@ -298,7 +307,7 @@ impl eframe::App for MicroPhoneApp {
                             ui.add_space(side);
                             ui.vertical(|ui| {
                                 ui.set_width(content_w);
-                                ui.add_space(16.0);
+                                ui.add_space(14.0);
 
                                 header(ui, pal, &snap, icon_tex, time);
                                 ui.add_space(14.0);
@@ -331,7 +340,7 @@ impl eframe::App for MicroPhoneApp {
                                     &mut minimize_to_tray,
                                     &mut theme_mode,
                                 );
-                                ui.add_space(18.0);
+                                ui.add_space(10.0);
                             });
                         });
                     });

@@ -63,6 +63,11 @@ pub struct Palette {
     pub knob: Color32,
     pub knob_border: Color32,
     pub peak_marker: Color32,
+    /// Color del tirador de la barra de scroll (la barra flotante de egui usa
+    /// `fg_stroke` de los widgets inactivo/hover/activo como color del handle).
+    pub scroll_handle: Color32,
+    pub scroll_handle_hover: Color32,
+    pub scroll_handle_active: Color32,
 }
 
 pub static DARK: Palette = Palette {
@@ -92,6 +97,9 @@ pub static DARK: Palette = Palette {
     knob: Color32::from_rgb(232, 236, 243),
     knob_border: Color32::from_rgb(232, 236, 243),
     peak_marker: Color32::from_rgb(255, 255, 255),
+    scroll_handle: Color32::from_rgb(102, 112, 130),
+    scroll_handle_hover: Color32::from_rgb(150, 160, 178),
+    scroll_handle_active: Color32::from_rgb(200, 208, 222),
 };
 
 pub static LIGHT: Palette = Palette {
@@ -121,6 +129,9 @@ pub static LIGHT: Palette = Palette {
     knob: Color32::from_rgb(255, 255, 255),
     knob_border: Color32::from_rgb(176, 185, 200),
     peak_marker: Color32::from_rgb(28, 35, 48),
+    scroll_handle: Color32::from_rgb(186, 194, 208),
+    scroll_handle_hover: Color32::from_rgb(140, 150, 168),
+    scroll_handle_active: Color32::from_rgb(100, 112, 132),
 };
 
 pub fn palette(theme: Theme) -> &'static Palette {
