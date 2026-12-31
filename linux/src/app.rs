@@ -7,6 +7,7 @@ use std::time::Duration;
 use eframe::egui;
 use egui::Color32;
 
+use crate::discovery::Discovery;
 use crate::server::Server;
 use crate::state::{lock, AudioStats, ClientInfo, SharedState, VmStatus};
 use crate::tray::{self, TrayHandle, UiFlags};
@@ -23,10 +24,11 @@ const RED: Color32 = Color32::from_rgb(240, 105, 105);
 
 pub struct MicroPhoneApp {
     state: SharedState,
-    server: Option<Arc<Server>>,
+    server: Arc<Server>,
     vm: VirtualMic,
     flags: Arc<UiFlags>,
     _tray: Option<TrayHandle>,
+    discovery: Option<Discovery>,
 }
 
 struct Snapshot {
@@ -34,7 +36,6 @@ struct Snapshot {
     ips: Vec<String>,
     port: u16,
     vm_status: VmStatus,
-    server_error: Option<String>,
     client: Option<ClientInfo>,
     audio: AudioStats,
     gain: f32,
@@ -48,10 +49,11 @@ impl MicroPhoneApp {
     pub fn new(
         cc: &eframe::CreationContext<'_>,
         state: SharedState,
-        server: Option<Arc<Server>>,
+        server: Arc<Server>,
         vm: VirtualMic,
         flags: Arc<UiFlags>,
         hide_supported: bool,
+        discovery: Option<Discovery>,
     ) -> Self {
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = BG;
@@ -89,6 +91,7 @@ impl MicroPhoneApp {
             vm,
             flags,
             _tray: tray,
+            discovery,
         }
     }
 
@@ -99,7 +102,6 @@ impl MicroPhoneApp {
             ips: st.ips.clone(),
             port: st.port,
             vm_status: st.vm_status.clone(),
-            server_error: st.server_error.clone(),
             client: st.client.clone(),
             audio: st.audio.clone(),
             gain: st.gain,
@@ -115,7 +117,10 @@ impl eframe::App for MicroPhoneApp {
     /// Se ejecuta también con la ventana oculta (minimizada a la bandeja).
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if self.flags.quit_requested.swap(false, Ordering::SeqCst) {
-            // Descarga el micrófono virtual y sale de forma ordenada.
+            // Salida ordenada: avisa al teléfono, desregistra mDNS (esperando el goodbye)
+            // y descarga el micrófono virtual antes de terminar el proceso.
+            self.server.disconnect_client();
+            self.discovery.take();
             self.vm.stop();
             std::process::exit(0);
         }
@@ -181,11 +186,7 @@ impl eframe::App for MicroPhoneApp {
                 // ----- Estado -----
                 card(ui, |ui| {
                     section_title(ui, "ESTADO");
-                    if let Some(err) = &snap.server_error {
-                        status_line(ui, RED, "Servidor no disponible", err);
-                    } else {
-                        status_line(ui, ACCENT, "Servidor activo", &format!("Puerto TCP/UDP {}", snap.port));
-                    }
+                    status_line(ui, ACCENT, "Servidor activo", &format!("Puerto TCP/UDP {}", snap.port));
                     ui.add_space(6.0);
                     match &snap.vm_status {
                         VmStatus::Running => {
@@ -384,9 +385,7 @@ impl eframe::App for MicroPhoneApp {
             st.minimize_to_tray = minimize_to_tray;
         }
         if disconnect {
-            if let Some(server) = &self.server {
-                server.disconnect_client();
-            }
+            self.server.disconnect_client();
         }
         if retry_vm {
             start_vm(&mut self.vm, &self.state);

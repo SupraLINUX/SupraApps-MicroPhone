@@ -23,7 +23,7 @@ pub struct UiFlags {
 
 struct Tray {
     state: SharedState,
-    server: Option<Arc<Server>>,
+    server: Arc<Server>,
     flags: Arc<UiFlags>,
     ctx: egui::Context,
     icon: ksni::Icon,
@@ -99,9 +99,7 @@ impl ksni::Tray for Tray {
                 label: "Desconectar teléfono".into(),
                 enabled: self.connected,
                 activate: Box::new(|this: &mut Tray, _| {
-                    if let Some(server) = &this.server {
-                        server.disconnect_client();
-                    }
+                    this.server.disconnect_client();
                 }),
                 ..Default::default()
             }
@@ -138,7 +136,7 @@ pub struct TrayHandle {
 /// Intenta publicar el icono en la bandeja. Devuelve None si el entorno no la soporta.
 pub fn spawn(
     state: SharedState,
-    server: Option<Arc<Server>>,
+    server: Arc<Server>,
     flags: Arc<UiFlags>,
     ctx: egui::Context,
 ) -> Option<TrayHandle> {
