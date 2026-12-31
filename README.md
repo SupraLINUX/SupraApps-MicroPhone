@@ -14,10 +14,10 @@ Android (AudioRecord 48 kHz mono) ──TCP handshake + UDP audio──▶ Linux
 
 | Linux | Android |
 |---|---|
-| **Antes de conectar**<br>![MicroPhone en Linux esperando al teléfono](docs/screenshots/linux-esperando.png) | ![MicroPhone en Android buscando computadoras](docs/screenshots/android-buscar.png?v=2) |
-| **Transmitiendo**<br>![MicroPhone en Linux transmitiendo desde el teléfono](docs/screenshots/linux-conectado.png) | ![MicroPhone en Android transmitiendo en vivo](docs/screenshots/android-transmitiendo.png?v=2) |
+| **Antes de conectar**<br><img src="docs/screenshots/linux-esperando.png?v=2" alt="MicroPhone en Linux esperando al teléfono" height="420"> | <img src="docs/screenshots/android-buscar.png?v=2" alt="MicroPhone en Android buscando computadoras" height="420"> |
+| **Transmitiendo**<br><img src="docs/screenshots/linux-conectado.png" alt="MicroPhone en Linux transmitiendo desde el teléfono" height="420"> | <img src="docs/screenshots/android-transmitiendo.png?v=2" alt="MicroPhone en Android transmitiendo en vivo" height="420"> |
 
-Las dos apps siguen el tema claro/oscuro del sistema; las capturas muestran el tema oscuro.
+Las dos apps siguen el tema claro/oscuro del sistema; las capturas muestran el tema oscuro. Se muestran a la misma altura para que la tabla quede pareja (hacé clic en una para verla completa).
 
 ## Uso
 
