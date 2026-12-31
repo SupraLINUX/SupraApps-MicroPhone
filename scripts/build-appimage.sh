@@ -33,14 +33,17 @@ if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
 fi
 
 rm -rf "$APPDIR"
-mkdir -p "$APPDIR"
+mkdir -p "$APPDIR" "$APP/target/appimage"
+# linuxdeploy usa el nombre del archivo de icono como nombre del icono: debe coincidir con Icon=microphone
+ICON_STAGE="$APP/target/appimage/microphone.png"
+cp "$APP/assets/icon-512.png" "$ICON_STAGE"
 
 echo "==> Armando AppDir con linuxdeploy"
 "$TOOLS/linuxdeploy-x86_64.AppImage" \
   --appdir "$APPDIR" \
   --executable "$APP/target/release/microphone" \
   --desktop-file "$APP/packaging/microphone.desktop" \
-  --icon-file "$APP/assets/icon.png" \
+  --icon-file "$ICON_STAGE" \
   --exclude-library "libEGL.so*" \
   --exclude-library "libGL.so*" \
   --exclude-library "libGLX.so*" \
@@ -54,8 +57,8 @@ echo "==> Armando AppDir con linuxdeploy"
 # Asegurar nombres canónicos dentro del AppDir
 cp "$APP/packaging/microphone.desktop" "$APPDIR/microphone.desktop"
 cp "$APP/packaging/microphone.desktop" "$APPDIR/usr/share/applications/microphone.desktop"
-cp "$APP/assets/icon.png" "$APPDIR/microphone.png"
-cp "$APP/assets/icon.png" "$APPDIR/.DirIcon"
+cp "$APP/assets/icon-512.png" "$APPDIR/microphone.png"
+cp "$APP/assets/icon-512.png" "$APPDIR/.DirIcon"
 install -Dm644 "$APP/assets/icon-256.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/microphone.png"
 install -Dm644 "$APP/assets/icon-512.png" "$APPDIR/usr/share/icons/hicolor/512x512/apps/microphone.png"
 
