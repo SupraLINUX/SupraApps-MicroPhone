@@ -1,0 +1,27 @@
+[package]
+name = "microphone"
+version = "0.1.0"
+edition = "2021"
+description = "Micrófono inalámbrico para Linux: recibe audio desde Android y lo publica como fuente virtual"
+license = "Apache-2.0"
+
+[[bin]]
+name = "microphone"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11", "default_fonts"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+mdns-sd = "0.23"
+if-addrs = "0.16"
+libloading = "0.9"
+libc = "0.2"
+png = "0.17"
+ksni = { version = "0.4", features = ["blocking"] }
+winit = "0.30"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
