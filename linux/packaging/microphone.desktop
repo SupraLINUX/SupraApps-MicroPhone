@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=MicroPhone
+GenericName=Micrófono inalámbrico
+Comment=Usá tu teléfono Android como micrófono en Linux
+Exec=microphone
+Icon=microphone
+Terminal=false
+Categories=AudioVideo;Audio;Network;
+StartupNotify=true
+StartupWMClass=microphone

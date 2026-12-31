@@ -29,7 +29,7 @@ El cliente abre TCP contra el host/puerto del servicio y envía una línea JSON 
 {"type":"hello","version":1,"device":"SM-S908E","transport":"udp","udp_port":0,"sample_rate":48000,"channels":1,"format":"s16le","frame_ms":10}
 ```
 
-- `transport`: `"udp"` (Wi‑Fi/LAN, por defecto) o `"tcp"` (túnel por USB con `adb reverse`, donde UDP no es posible).
+- `transport`: `"udp"` (Wi‑Fi/LAN, por defecto) o `"tcp"` (túnel por USB con `adb reverse`, usado solo en desarrollo porque `adb reverse` no reenvía UDP). Para el usuario final el camino USB es el anclaje de red por USB, que usa el mismo transporte UDP que Wi‑Fi.
 - `udp_port`: puerto local desde el que el cliente enviará los datagramas (informativo, 0 si no aplica). El servidor responde igualmente al origen del primer paquete válido.
 - Solo se admite `sample_rate=48000`, `channels=1`, `format="s16le"`, `frame_ms=10`.
 
