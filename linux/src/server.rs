@@ -111,10 +111,6 @@ impl Server {
                 .map_err(|e| format!("hilo TCP: {e}"))?;
         }
 
-        {
-            let mut st = lock(&state);
-            st.server_error = None;
-        }
         Ok(Self { inner })
     }
 

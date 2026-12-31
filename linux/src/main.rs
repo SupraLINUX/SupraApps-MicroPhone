@@ -75,31 +75,33 @@ fn main() {
     let (tx, rx) = mpsc::channel::<AudioCmd>();
     let _audio_thread = audio::spawn_audio_thread(state.clone(), rx, fifo.clone());
 
+    // Instancia única: si el puerto ya está ocupado (otra instancia abierta), salir
+    // antes de cargar el micrófono virtual o anunciarse por mDNS.
     let server = match server::Server::start(port, state.clone(), tx.clone()) {
-        Ok(s) => Some(Arc::new(s)),
+        Ok(s) => Arc::new(s),
         Err(e) => {
-            eprintln!("[microphone] {e}");
-            state::lock(&state).server_error = Some(e);
-            if headless {
-                std::process::exit(1);
+            let msg = format!(
+                "No se pudo iniciar MicroPhone: {e}.\nProbablemente ya haya otra instancia abierta (revisá la ventana o la bandeja del sistema)."
+            );
+            eprintln!("[microphone] {msg}");
+            if !headless {
+                show_launch_error(&msg);
             }
-            None
+            std::process::exit(1);
         }
     };
 
     let api_result = pulse::PulseApi::load();
     let mut vm = VirtualMic::new(api_result, fifo);
-    if server.is_some() {
-        start_vm(&mut vm, &state);
-        if let state::VmStatus::Error(e) = state::lock(&state).vm_status.clone() {
-            eprintln!("[microphone] micrófono virtual: {e}");
-            if headless {
-                std::process::exit(1);
-            }
+    start_vm(&mut vm, &state);
+    if let state::VmStatus::Error(e) = state::lock(&state).vm_status.clone() {
+        eprintln!("[microphone] micrófono virtual: {e}");
+        if headless {
+            std::process::exit(1);
         }
     }
 
-    let _discovery = match discovery::Discovery::start(port, &hostname, &ips) {
+    let discovery = match discovery::Discovery::start(port, &hostname, &ips) {
         Ok(d) => Some(d),
         Err(e) => {
             eprintln!("[microphone] aviso: descubrimiento mDNS no disponible: {e}");
@@ -157,6 +159,7 @@ fn main() {
                 vm,
                 flags,
                 hide_supported,
+                discovery,
             )))
         }),
     );
@@ -164,6 +167,33 @@ fn main() {
         eprintln!("[microphone] error de interfaz gráfica: {e}");
     }
     let _ = tx.send(AudioCmd::Shutdown);
+}
+
+/// Muestra un aviso al usuario cuando la app no puede arrancar (p. ej. ya hay otra instancia).
+fn show_launch_error(message: &str) {
+    use std::process::{Command, Stdio};
+
+    if Command::new("notify-send")
+        .args(["-a", "MicroPhone", "-u", "critical", "MicroPhone", message])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .is_ok()
+    {
+        return;
+    }
+    let text_arg = format!("--text={message}");
+    if Command::new("zenity")
+        .args(["--error", "--title=MicroPhone", "--width=420", &text_arg])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .is_ok()
+    {
+        return;
+    }
 }
 
 fn hostname() -> String {

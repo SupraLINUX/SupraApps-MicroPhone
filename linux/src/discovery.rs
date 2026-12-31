@@ -1,6 +1,7 @@
 //! Publicación del servicio mDNS/DNS-SD para que la app Android descubra este equipo.
 
 use std::collections::HashMap;
+use std::time::Duration;
 
 use mdns_sd::{ServiceDaemon, ServiceInfo};
 
@@ -38,8 +39,14 @@ impl Discovery {
 
 impl Drop for Discovery {
     fn drop(&mut self) {
-        let _ = self.daemon.unregister(&self.fullname);
-        let _ = self.daemon.shutdown();
+        // Esperar a que el demonio mDNS procese el desregistro (envía el goodbye con TTL 0)
+        // antes de apagarlo, para que el teléfono quite la tarjeta de inmediato.
+        if let Ok(rx) = self.daemon.unregister(&self.fullname) {
+            let _ = rx.recv_timeout(Duration::from_millis(700));
+        }
+        if let Ok(rx) = self.daemon.shutdown() {
+            let _ = rx.recv_timeout(Duration::from_millis(700));
+        }
     }
 }
 
