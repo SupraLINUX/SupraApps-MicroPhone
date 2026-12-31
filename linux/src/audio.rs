@@ -38,14 +38,18 @@ fn audio_loop(state: SharedState, rx: Receiver<AudioCmd>, fifo_path: PathBuf) {
     let mut session: Option<u32> = None;
     let mut next_tick = Instant::now();
     let mut rms_smooth: f32 = 0.0;
+    let mut peak_hold: f32 = 0.0;
+    let mut peak_hold_until = Instant::now();
 
     loop {
         let now = Instant::now();
         if jb.running() && now >= next_tick {
             let mut out = [0u8; PAYLOAD_BYTES];
+            let mut raw_peak: f32 = 0.0;
             match jb.pop(now) {
                 Pop::Frame(samples) => {
                     smooth_rms(&mut rms_smooth, rms_of(&samples));
+                    raw_peak = peak_of(&samples);
                     encode_with_gain(&state, &samples, &mut out);
                     writer.write_frame(&out);
                 }
@@ -58,7 +62,14 @@ fn audio_loop(state: SharedState, rx: Receiver<AudioCmd>, fifo_path: PathBuf) {
                     smooth_rms(&mut rms_smooth, 0.0);
                 }
             }
-            publish(&state, &jb, rms_smooth);
+            // Peak hold: retiene el máximo ~900 ms y después decae suavemente.
+            if raw_peak >= peak_hold {
+                peak_hold = raw_peak;
+                peak_hold_until = now + Duration::from_millis(900);
+            } else if now >= peak_hold_until {
+                peak_hold = (peak_hold - 0.008).max(raw_peak).max(0.0);
+            }
+            publish(&state, &jb, rms_smooth, peak_hold);
             next_tick += TICK;
             // Si nos atrasamos más de un tick (p.ej. el equipo se suspendió), resincronizamos.
             let now2 = Instant::now();
@@ -82,7 +93,9 @@ fn audio_loop(state: SharedState, rx: Receiver<AudioCmd>, fifo_path: PathBuf) {
                 jb.reset();
                 jb.reset_stats();
                 rms_smooth = 0.0;
-                publish(&state, &jb, 0.0);
+                peak_hold = 0.0;
+                peak_hold_until = Instant::now();
+                publish(&state, &jb, 0.0, 0.0);
             }
             Ok(AudioCmd::Packet { session: s, seq, samples }) => {
                 if session == Some(s) && samples.len() == FRAME_SAMPLES {
@@ -123,6 +136,14 @@ fn rms_of(samples: &[i16]) -> f32 {
     (sum / samples.len() as f64).sqrt() as f32
 }
 
+fn peak_of(samples: &[i16]) -> f32 {
+    samples
+        .iter()
+        .map(|&s| (s as f32).abs() / 32768.0)
+        .fold(0.0f32, f32::max)
+        .min(1.0)
+}
+
 fn smooth_rms(prev: &mut f32, raw: f32) {
     // Ataque rápido, caída suave: se siente como un vúmetro.
     *prev = if raw > *prev {
@@ -150,9 +171,10 @@ fn encode_with_gain(state: &SharedState, samples: &[i16], out: &mut [u8]) {
     }
 }
 
-fn publish(state: &SharedState, jb: &JitterBuffer, rms: f32) {
+fn publish(state: &SharedState, jb: &JitterBuffer, rms: f32, peak: f32) {
     let mut st = lock(state);
     st.audio.rms = rms;
+    st.audio.peak = peak;
     st.audio.received = jb.stats.received;
     st.audio.lost = jb.stats.lost;
     st.audio.dropped = jb.stats.dropped;
