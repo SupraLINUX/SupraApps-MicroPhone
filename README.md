@@ -10,6 +10,15 @@ Convertí tu teléfono Android en un micrófono inalámbrico para Linux: la app 
 Android (AudioRecord 48 kHz mono) ──TCP handshake + UDP audio──▶ Linux (buffer de jitter) ──▶ PipeWire/PulseAudio ──▶ "MicroPhone" (fuente virtual)
 ```
 
+## Capturas
+
+| Linux | Android |
+|---|---|
+| **Antes de conectar**<br>![MicroPhone en Linux esperando al teléfono](docs/screenshots/linux-esperando.png) | ![MicroPhone en Android buscando computadoras](docs/screenshots/android-buscar.png) |
+| **Transmitiendo**<br>![MicroPhone en Linux transmitiendo desde el teléfono](docs/screenshots/linux-conectado.png) | ![MicroPhone en Android transmitiendo en vivo](docs/screenshots/android-transmitiendo.png) |
+
+Las dos apps siguen el tema claro/oscuro del sistema; las capturas muestran el tema oscuro.
+
 ## Uso
 
 1. **En la PC**: abrí `MicroPhone-x86_64.AppImage` (o `microphone` si compilaste desde el código). Se crea el micrófono virtual **MicroPhone** y queda disponible un icono en la bandeja del sistema.
