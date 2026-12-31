@@ -1,6 +1,6 @@
 [package]
 name = "microphone"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Micrófono inalámbrico para Linux: recibe audio desde Android y lo publica como fuente virtual"
 license = "Apache-2.0"
