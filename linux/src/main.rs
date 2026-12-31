@@ -126,8 +126,8 @@ fn main() {
     let state_for_app = state.clone();
     let flags = Arc::new(tray::UiFlags::default());
     let mut viewport = eframe::egui::ViewportBuilder::default()
-        .with_inner_size([480.0, 760.0])
-        .with_min_inner_size([420.0, 640.0])
+        .with_inner_size([500.0, 720.0])
+        .with_min_inner_size([440.0, 560.0])
         .with_app_id("microphone")
         .with_title("MicroPhone");
     if let Some(icon) = load_icon() {

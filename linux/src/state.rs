@@ -36,6 +36,8 @@ impl ClientInfo {
 #[derive(Debug, Clone, Default)]
 pub struct AudioStats {
     pub rms: f32,
+    /// Pico con retención (peak hold), 0..1 en amplitud lineal.
+    pub peak: f32,
     pub received: u64,
     pub lost: u64,
     pub dropped: u64,

@@ -20,10 +20,13 @@ Android (AudioRecord 48 kHz mono) ──TCP handshake + UDP audio──▶ Linux
 
 ### App de Linux
 
-- **Estado**: indica si el servidor y el micrófono virtual están activos (con botón para reintentar si algo falla).
-- **Conexión**: muestra el teléfono conectado (modelo, IP, tiempo conectado, si hay audio llegando) y permite desconectarlo; cuando no hay nadie conectado muestra el nombre del equipo y las direcciones IP disponibles.
-- **Audio**: vúmetro, control de **ganancia** (0–200 %), **silenciar salida** y estadísticas (frames recibidos, perdidos, descartados, milisegundos de búfer).
-- **Bandeja del sistema**: al cerrar la ventana la app queda en segundo plano si está marcada la opción *Mantener abierto en la bandeja al cerrar la ventana* (activada por defecto). El menú del icono permite **Mostrar ventana**, **Desconectar teléfono**, **Silenciar micrófono** y **Salir**; un clic en el icono vuelve a mostrar la ventana.
+- **Encabezado**: pill de estado global (*Activo*, *Esperando* o *Error*) junto al icono y nombre de la app.
+- **Card de sesión (héroe)**: cuando hay un teléfono conectado muestra el dispositivo, el estado en vivo (“En vivo por Wi-Fi · tiempo”) y el botón principal **Desconectar** a ancho completo. Si no hay teléfono muestra el estado vacío *“Esperando tu teléfono…”* con una ilustración animada y la ayuda desplegable *“¿No aparece tu computadora?”* (con las direcciones IP para la conexión manual).
+- **Audio**: vúmetro en dBFS con **peak-hold** y zonas de color (verde/ámbar/rojo), control de **ganancia** (0–200 %, doble clic restablece al 100 %), interruptor **Silenciar micrófono** y estadísticas en cuatro columnas (recibidos, perdidos, descartados, búfer). Si el micrófono virtual falla aparece una tarjeta de error con **Reintentar**.
+- **Detalles técnicos**: sección colapsable con estado del servidor y del micrófono virtual, nombre del equipo, direcciones IP, cliente conectado y formato de audio.
+- **Pie**: interruptor *Mantener abierto en la bandeja al cerrar* y versión.
+- **Tipografía**: Inter embebida en el binario (Regular, Medium, SemiBold y Bold; licencia SIL OFL en `linux/assets/fonts/`).
+- **Bandeja del sistema**: al cerrar la ventana la app queda en segundo plano si está marcada la opción *Mantener abierto en la bandeja al cerrar la ventana*. El menú del icono permite **Mostrar ventana**, **Desconectar teléfono**, **Silenciar micrófono** y **Salir**; un clic en el icono vuelve a mostrar la ventana.
 - **Instancia única**: si abrís la app dos veces, la segunda instancia muestra un aviso (“ya hay otra instancia abierta”) y se cierra sin crear otro micrófono virtual ni un anuncio mDNS duplicado.
 - Al salir (cerrando la ventana sin bandeja o desde **Salir** en la bandeja) se envía el aviso de baja mDNS para que el teléfono quite la computadora de la lista de inmediato.
 - Opciones de línea de comandos: `--port <puerto>` (por defecto 47800), `--headless` (sin interfaz gráfica), `--help`, `--version`.
@@ -118,7 +121,7 @@ linux/                 App de escritorio (Rust + egui)
   src/discovery.rs     Publicación mDNS/DNS-SD
   src/tray.rs          Icono y menú de bandeja (StatusNotifierItem con ksni)
   src/app.rs           Interfaz gráfica
-  assets/, packaging/  Iconos y .desktop
+  assets/, packaging/  Iconos, fuentes Inter y .desktop
 android/               App Android (Kotlin + Jetpack Compose)
   app/src/main/java/com/microphone/app/
     MainActivity.kt    Interfaz Compose
@@ -151,3 +154,5 @@ Probado en: KDE Plasma sobre Wayland con XWayland, PipeWire 1.6.2, Rust 1.100, J
 ## Licencia
 
 Apache License 2.0 — ver [`LICENSE`](LICENSE) y [`NOTICE`](NOTICE).
+
+La app de Linux incluye la tipografía [Inter](https://rsms.me/inter/) de Rasmus Andersson bajo SIL Open Font License 1.1 (`linux/assets/fonts/LICENSE-Inter.txt`).
