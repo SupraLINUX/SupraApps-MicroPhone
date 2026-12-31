@@ -1,0 +1,27 @@
+# Rust
+/linux/target/
+/linux/**/*.rs.bk
+
+# Android / Gradle
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.kotlin/
+*.iml
+.idea/
+
+# Firma local (no versionar)
+/android/keystore/
+/android/signing.properties
+
+# Artefactos
+/dist/*
+!/dist/.gitkeep
+
+# Herramientas locales del proyecto
+/.tools/
+
+# Sistema
+*.swp
+.DS_Store
