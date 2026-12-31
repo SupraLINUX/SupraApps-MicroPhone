@@ -21,7 +21,7 @@ Arriba: antes de conectar. Abajo: transmitiendo. Las dos apps siguen el tema cla
 
 ## Uso
 
-1. **En la PC**: abrí `MicroPhone-x86_64.AppImage` (o `microphone` si compilaste desde el código). Se crea el micrófono virtual **MicroPhone** y queda disponible un icono en la bandeja del sistema.
+1. **En la PC**: abrí `MicroPhone-x86_64.AppImage` (o `microphone` si compilaste desde el código). Se crea el micrófono virtual **MicroPhone** y queda disponible un icono en la bandeja del sistema. Opcionalmente, para tenerlo en el menú de aplicaciones con su ícono propio: `./MicroPhone-x86_64.AppImage --install` (y `--uninstall` para quitarlo).
 2. **En el teléfono**: abrí la app **MicroPhone**. En “Elegí tu computadora” va a aparecer `MicroPhone (nombre-de-tu-pc)`; tocá esa tarjeta.
 3. La primera vez Android pide permiso de micrófono (y de notificaciones): aceptá.
 4. Cuando la app dice **Transmitiendo en vivo**, elegí **MicroPhone** como dispositivo de entrada en la app que quieras usar (Discord, OBS, Zoom, navegador, etc.).
@@ -35,12 +35,12 @@ Arriba: antes de conectar. Abajo: transmitiendo. Las dos apps siguen el tema cla
 - **Detalles técnicos**: sección colapsable con estado del servidor y del micrófono virtual, nombre del equipo, direcciones IP, cliente conectado y formato de audio.
 - **Pie**: selector de **Tema** (*Auto* / *Claro* / *Oscuro*), interruptor *Mantener abierto en la bandeja al cerrar* y versión. En modo *Auto* sigue la preferencia del sistema consultando el XDG Desktop Portal (`org.freedesktop.appearance / color-scheme`) y escuchando sus cambios en vivo, independientemente de que la ventana corra por X11/XWayland o Wayland. La preferencia elegida se guarda en `~/.config/microphone/config.json`.
 - **Temas**: paleta oscura y paleta clara con el mismo layout y jerarquía.
-- **Icono e integración**: la app usa el identificador `com.microphone.app` (WM_CLASS/app_id, archivo `.desktop` y juego de iconos 128/256/512 + `.DirIcon` dentro del AppImage) para que el icono correcto aparezca en la barra de tareas y en el menú inicio al integrar el AppImage con Gearlever o AppImageLauncher.
+- **Icono e integración**: la app usa el identificador `com.microphone.app` (WM_CLASS/app_id, archivo `.desktop` y juego de iconos 128/256/512 + `.DirIcon` dentro del AppImage). Para el menú de aplicaciones tiene su propia integración XDG: `MicroPhone-x86_64.AppImage --install` copia el AppImage a `~/.local/bin/MicroPhone.AppImage`, crea `~/.local/share/applications/com.microphone.app.desktop` (`Icon=com.microphone.app`) y los iconos en `~/.local/share/icons/hicolor`. Se usa el id `com.microphone.app` en lugar del nombre `microphone` porque en los temas de íconos de KDE (Breeze y SupraLINUX) existe un ícono llamado `microphone`; si la entrada del menú se llama `microphone.desktop` (como hace Gearlever, que deriva el nombre de `Name=MicroPhone`), la búsqueda del menú de KDE muestra ese ícono del tema en vez del de la app. `--uninstall` quita el acceso, los iconos y la copia del AppImage.
 - **Tipografía**: Inter embebida en el binario (Regular, Medium, SemiBold y Bold; licencia SIL OFL en `linux/assets/fonts/`).
 - **Bandeja del sistema**: al cerrar la ventana la app queda en segundo plano si está marcada la opción *Mantener abierto en la bandeja al cerrar la ventana*. El menú del icono permite **Mostrar ventana**, **Desconectar teléfono**, **Silenciar micrófono** y **Salir**; un clic en el icono vuelve a mostrar la ventana.
 - **Instancia única**: si abrís la app dos veces, la segunda instancia muestra un aviso (“ya hay otra instancia abierta”) y se cierra sin crear otro micrófono virtual ni un anuncio mDNS duplicado.
 - Al salir (cerrando la ventana sin bandeja o desde **Salir** en la bandeja) se envía el aviso de baja mDNS para que el teléfono quite la computadora de la lista de inmediato.
-- Opciones de línea de comandos: `--port <puerto>` (por defecto 47800), `--headless` (sin interfaz gráfica), `--help`, `--version`.
+- Opciones de línea de comandos: `--port <puerto>` (por defecto 47800), `--headless` (sin interfaz gráfica), `--install` / `--uninstall` (acceso en el menú de aplicaciones con su ícono), `--help`, `--version`.
 
 > Nota sobre Wayland: la ventana se muestra mediante XWayland (backend X11) cuando está disponible, porque el backend Wayland de winit no permite ocultar y volver a mostrar ventanas. En un entorno Wayland puro sin XWayland la opción de bandeja queda deshabilitada y cerrar la ventana termina la app.
 
