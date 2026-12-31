@@ -6,6 +6,8 @@ import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.ArrayDeque
 
 data class DiscoveredServer(
@@ -14,12 +16,17 @@ data class DiscoveredServer(
     val port: Int,
 ) {
     val key: String get() = "$name|$host|$port"
+    val endpoint: String get() = "$host:$port"
 }
 
 /**
  * Descubre las computadoras con MicroPhone abierto usando DNS-SD (mDNS) sobre `_microphone._tcp`.
- * Las resoluciones se hacen de a una porque `NsdManager.resolveService` no admite bien
- * resoluciones concurrentes en algunos dispositivos.
+ *
+ * Además del descubrimiento pasivo, un hilo de fondo verifica cada segundo que el puerto TCP de
+ * cada candidato siga aceptando conexiones: así las tarjetas de computadoras que cerraron la app
+ * desaparecen en pocos segundos aunque Android conserve entradas viejas en su caché mDNS o no
+ * entregue `onServiceLost`. Una conexión de prueba se cierra enseguida y no ocupa la sesión de
+ * audio del servidor (que solo reserva el cupo al recibir un `hello` válido).
  */
 class ServerDiscovery(context: Context) {
     private val appContext = context.applicationContext
@@ -31,9 +38,17 @@ class ServerDiscovery(context: Context) {
     private var discoveryListener: NsdManager.DiscoveryListener? = null
     private var multicastLock: WifiManager.MulticastLock? = null
 
-    private val lock = Any()
+    private class Candidate(var server: DiscoveredServer) {
+        var failures = 0
+        var healthy = false
+    }
+
+    private val lock = Object()
     private val pendingResolve = ArrayDeque<NsdServiceInfo>()
     private var resolvingName: String? = null
+    private val candidates = ArrayList<Candidate>()
+    private var probing = false
+    private var probeThread: Thread? = null
 
     private val resolveListener = object : NsdManager.ResolveListener {
         override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
@@ -45,13 +60,13 @@ class ServerDiscovery(context: Context) {
             val port = serviceInfo.port
             val name = serviceInfo.serviceName
             if (!host.isNullOrBlank() && port in 1..65535 && !name.isNullOrBlank()) {
-                val server = DiscoveredServer(name = name, host = host, port = port)
-                val updated = _servers.value.filterNot { it.name == name } + server
-                _servers.value = updated.sortedBy { it.name }
+                upsertCandidate(DiscoveredServer(name = name, host = host, port = port))
             }
             finishResolve()
         }
     }
+
+    // ----- Resolución secuencial de servicios encontrados -----
 
     private fun finishResolve() {
         synchronized(lock) {
@@ -84,13 +99,102 @@ class ServerDiscovery(context: Context) {
         }
     }
 
+    private fun upsertCandidate(server: DiscoveredServer) {
+        synchronized(lock) {
+            val existing = candidates.firstOrNull { it.server.endpoint == server.endpoint }
+            if (existing == null) {
+                candidates.add(Candidate(server))
+            } else if (server.name.length < existing.server.name.length) {
+                // Misma IP:puerto con otro nombre (p. ej. "… (2)" por dos instancias de la app
+                // Linux): quedarse con el nombre más corto y no duplicar la tarjeta.
+                existing.server = server
+            }
+            lock.notifyAll()
+        }
+    }
+
+    // ----- Verificación activa de candidatos -----
+
+    private fun probe(host: String, port: Int): Boolean {
+        return try {
+            Socket().use { socket ->
+                socket.tcpNoDelay = true
+                socket.connect(InetSocketAddress(host, port), PROBE_TIMEOUT_MS)
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun publishVisible() {
+        val visible = synchronized(lock) {
+            candidates.filter { it.healthy }.map { it.server }.sortedBy { it.name }
+        }
+        if (visible != _servers.value) {
+            _servers.value = visible
+        }
+    }
+
+    private fun probeLoop() {
+        while (true) {
+            val snapshot: List<Candidate>
+            synchronized(lock) {
+                if (!probing) return
+                snapshot = candidates.toList()
+            }
+            if (snapshot.isNotEmpty()) {
+                for (cand in snapshot) {
+                    val srv: DiscoveredServer = synchronized(lock) {
+                        if (!probing) return
+                        cand.server
+                    }
+                    val ok = probe(srv.host, srv.port)
+                    synchronized(lock) {
+                        if (!probing) return
+                        if (candidates.contains(cand)) {
+                            if (ok) {
+                                cand.healthy = true
+                                cand.failures = 0
+                            } else {
+                                cand.failures += 1
+                                if (cand.failures >= MAX_FAILURES) {
+                                    cand.healthy = false
+                                }
+                                if (cand.failures >= PRUNE_FAILURES) {
+                                    // Candidato viejo (app cerrada o caché mDNS): dejar de sondearlo.
+                                    candidates.remove(cand)
+                                }
+                            }
+                        }
+                    }
+                }
+                publishVisible()
+            }
+            synchronized(lock) {
+                if (!probing) return
+                try {
+                    lock.wait(PROBE_INTERVAL_MS)
+                } catch (_: InterruptedException) {
+                    return
+                }
+            }
+        }
+    }
+
     fun start() {
         stop()
         _servers.value = emptyList()
         synchronized(lock) {
             pendingResolve.clear()
             resolvingName = null
+            candidates.clear()
+            probing = true
         }
+        val thread = Thread({ probeLoop() }, "microphone-probe")
+        thread.isDaemon = true
+        probeThread = thread
+        thread.start()
 
         // mDNS necesita recibir multicast; en algunos equipos hay que pedirlo explícitamente.
         try {
@@ -116,8 +220,10 @@ class ServerDiscovery(context: Context) {
                 val name = service.serviceName ?: return
                 synchronized(lock) {
                     pendingResolve.removeAll { it.serviceName == name }
+                    candidates.removeAll { it.server.name == name }
+                    lock.notifyAll()
                 }
-                _servers.value = _servers.value.filterNot { it.name == name }
+                publishVisible()
             }
 
             override fun onDiscoveryStopped(serviceType: String) = Unit
@@ -152,9 +258,21 @@ class ServerDiscovery(context: Context) {
         }
         multicastLock = null
         synchronized(lock) {
+            probing = false
             pendingResolve.clear()
             resolvingName = null
+            candidates.clear()
+            lock.notifyAll()
         }
+        probeThread?.let { thread ->
+            if (thread !== Thread.currentThread()) {
+                try {
+                    thread.join(500)
+                } catch (_: InterruptedException) {
+                }
+            }
+        }
+        probeThread = null
     }
 
     fun restart() {
@@ -163,5 +281,9 @@ class ServerDiscovery(context: Context) {
 
     companion object {
         const val SERVICE_TYPE = "_microphone._tcp."
+        private const val PROBE_TIMEOUT_MS = 400
+        private const val PROBE_INTERVAL_MS = 1000L
+        private const val MAX_FAILURES = 2
+        private const val PRUNE_FAILURES = 5
     }
 }

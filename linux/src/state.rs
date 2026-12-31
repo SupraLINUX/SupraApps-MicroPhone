@@ -49,7 +49,6 @@ pub struct AppState {
     pub ips: Vec<String>,
     pub port: u16,
     pub vm_status: VmStatus,
-    pub server_error: Option<String>,
     pub client: Option<ClientInfo>,
     pub audio: AudioStats,
     /// Ganancia lineal aplicada a la señal (1.0 = 100 %).
@@ -70,7 +69,6 @@ impl AppState {
             ips,
             port,
             vm_status: VmStatus::Stopped,
-            server_error: None,
             client: None,
             audio: AudioStats::default(),
             gain: 1.0,

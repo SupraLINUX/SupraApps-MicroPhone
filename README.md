@@ -24,13 +24,15 @@ Android (AudioRecord 48 kHz mono) ──TCP handshake + UDP audio──▶ Linux
 - **Conexión**: muestra el teléfono conectado (modelo, IP, tiempo conectado, si hay audio llegando) y permite desconectarlo; cuando no hay nadie conectado muestra el nombre del equipo y las direcciones IP disponibles.
 - **Audio**: vúmetro, control de **ganancia** (0–200 %), **silenciar salida** y estadísticas (frames recibidos, perdidos, descartados, milisegundos de búfer).
 - **Bandeja del sistema**: al cerrar la ventana la app queda en segundo plano si está marcada la opción *Mantener abierto en la bandeja al cerrar la ventana* (activada por defecto). El menú del icono permite **Mostrar ventana**, **Desconectar teléfono**, **Silenciar micrófono** y **Salir**; un clic en el icono vuelve a mostrar la ventana.
+- **Instancia única**: si abrís la app dos veces, la segunda instancia muestra un aviso (“ya hay otra instancia abierta”) y se cierra sin crear otro micrófono virtual ni un anuncio mDNS duplicado.
+- Al salir (cerrando la ventana sin bandeja o desde **Salir** en la bandeja) se envía el aviso de baja mDNS para que el teléfono quite la computadora de la lista de inmediato.
 - Opciones de línea de comandos: `--port <puerto>` (por defecto 47800), `--headless` (sin interfaz gráfica), `--help`, `--version`.
 
 > Nota sobre Wayland: la ventana se muestra mediante XWayland (backend X11) cuando está disponible, porque el backend Wayland de winit no permite ocultar y volver a mostrar ventanas. En un entorno Wayland puro sin XWayland la opción de bandeja queda deshabilitada y cerrar la ventana termina la app.
 
 ### App Android
 
-- Lista de computadoras encontradas en la red; un toque en una tarjeta conecta.
+- Lista de computadoras encontradas en la red; un toque en una tarjeta conecta. La app verifica cada segundo que cada computadora listada siga aceptando conexiones: si cerrás la app de Linux, la tarjeta desaparece en pocos segundos aunque Android conserve entradas viejas en su caché mDNS; cuando la volvés a abrir, reaparece sola.
 - Mientras transmite muestra el nivel del micrófono, tiempo, frames enviados y un botón **Desconectar**; también aparece una notificación persistente con acción **Detener**.
 - La transmisión sigue funcionando con la pantalla apagada (servicio en primer plano de tipo micrófono + wake lock + Wi-Fi lock). En el borde inferior hay un acceso directo para desactivar la optimización de batería si el sistema corta la transmisión al bloquear el teléfono.
 - ¿No aparece la computadora? Se puede tocar **Buscar de nuevo** o abrir **“¿No aparece tu computadora?”** para ingresar la IP manualmente (por defecto puerto 47800).
