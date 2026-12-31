@@ -99,7 +99,7 @@ fn main() {
         }
     }
 
-    let _discovery = match discovery::Discovery::start(port, &hostname) {
+    let _discovery = match discovery::Discovery::start(port, &hostname, &ips) {
         Ok(d) => Some(d),
         Err(e) => {
             eprintln!("[microphone] aviso: descubrimiento mDNS no disponible: {e}");

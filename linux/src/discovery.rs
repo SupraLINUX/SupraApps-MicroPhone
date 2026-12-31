@@ -12,7 +12,7 @@ pub struct Discovery {
 }
 
 impl Discovery {
-    pub fn start(port: u16, hostname: &str) -> Result<Self, String> {
+    pub fn start(port: u16, hostname: &str, ips: &[String]) -> Result<Self, String> {
         let daemon = ServiceDaemon::new().map_err(|e| format!("mDNS: {e}"))?;
         let host_label = sanitize_label(hostname);
         let instance = format!("MicroPhone ({hostname})");
@@ -22,9 +22,12 @@ impl Discovery {
         props.insert("version".to_string(), "1".to_string());
         props.insert("name".to_string(), hostname.to_string());
 
-        let info = ServiceInfo::new(SERVICE_TYPE, &instance, &host, "", port, props)
-            .map_err(|e| format!("mDNS ServiceInfo: {e}"))?
-            .enable_addr_auto();
+        // Publicamos solo las IPs de red reales (filtradas en main): si se usara
+        // `enable_addr_auto` se anunciarían también las IPs de docker/veth y el
+        // teléfono podría intentar conectarse a una de ellas.
+        let ip_list = ips.join(",");
+        let info = ServiceInfo::new(SERVICE_TYPE, &instance, &host, ip_list.as_str(), port, props)
+            .map_err(|e| format!("mDNS ServiceInfo: {e}"))?;
         let fullname = info.get_fullname().to_string();
         daemon
             .register(info)
