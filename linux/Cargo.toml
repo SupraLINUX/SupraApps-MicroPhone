@@ -1,6 +1,6 @@
 [package]
 name = "microphone"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Micrófono inalámbrico para Linux: recibe audio desde Android y lo publica como fuente virtual"
 license = "Apache-2.0"
@@ -20,6 +20,7 @@ libc = "0.2"
 png = "0.17"
 ksni = { version = "0.4", features = ["blocking"] }
 winit = "0.30"
+zbus = "5"
 
 [profile.release]
 opt-level = 3
