@@ -10,11 +10,11 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -80,10 +79,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        // Sigue el modo claro/oscuro del sistema (iconos de barras y fondo incluidos).
+        enableEdgeToEdge()
         discovery = ServerDiscovery(this)
         setContent {
             MicroPhoneTheme {
@@ -105,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MicroPhoneScreen(discovery: ServerDiscovery) {
+    val pal = LocalMicPalette.current
     val context = LocalContext.current
     val servers by discovery.servers.collectAsState()
     val status by StreamBus.status.collectAsState()
@@ -143,7 +141,7 @@ private fun MicroPhoneScreen(discovery: ServerDiscovery) {
     }
 
     Scaffold(
-        containerColor = MicColors.Background,
+        containerColor = pal.background,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { innerPadding ->
         Column(
@@ -154,8 +152,8 @@ private fun MicroPhoneScreen(discovery: ServerDiscovery) {
                 .padding(horizontal = 20.dp),
         ) {
             Spacer(Modifier.height(14.dp))
-            Text("MicroPhone", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MicColors.Text)
-            Text("Usá tu teléfono como micrófono para la PC", fontSize = 14.sp, color = MicColors.Muted)
+            Text("MicroPhone", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = pal.text)
+            Text("Usá tu teléfono como micrófono para la PC", fontSize = 14.sp, color = pal.muted)
             Spacer(Modifier.height(20.dp))
 
             when (val s = status) {
@@ -201,7 +199,8 @@ private fun MicroPhoneScreen(discovery: ServerDiscovery) {
                         .fillMaxWidth()
                         .height(50.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MicColors.Text),
+                    border = BorderStroke(1.dp, pal.border),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = pal.text),
                 ) {
                     Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -225,20 +224,23 @@ private fun MicroPhoneScreen(discovery: ServerDiscovery) {
 
 @Composable
 private fun SectionLabel(text: String) {
+    val pal = LocalMicPalette.current
     Text(
         text,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.2.sp,
-        color = MicColors.Muted,
+        color = pal.muted,
     )
 }
 
 @Composable
 private fun CardBox(content: @Composable () -> Unit) {
+    val pal = LocalMicPalette.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MicColors.Card),
+        colors = CardDefaults.cardColors(containerColor = pal.card),
         shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, pal.border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         content()
@@ -247,21 +249,22 @@ private fun CardBox(content: @Composable () -> Unit) {
 
 @Composable
 private fun ConnectingCard(serverName: String) {
+    val pal = LocalMicPalette.current
     CardBox {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(Modifier.size(26.dp), color = MicColors.Teal, strokeWidth = 3.dp)
+            CircularProgressIndicator(Modifier.size(26.dp), color = pal.teal, strokeWidth = 3.dp)
             Spacer(Modifier.width(16.dp))
             Column {
                 Text(
                     "Conectando con $serverName…",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MicColors.Text,
+                    color = pal.text,
                 )
                 Text(
                     "Asegurate de que la app siga abierta en la PC.",
                     fontSize = 12.5.sp,
-                    color = MicColors.Muted,
+                    color = pal.muted,
                 )
             }
         }
@@ -270,6 +273,7 @@ private fun ConnectingCard(serverName: String) {
 
 @Composable
 private fun StreamingCard(status: StreamStatus.Streaming, level: Float, framesSent: Long) {
+    val pal = LocalMicPalette.current
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(status.startedAtMs) {
@@ -288,7 +292,7 @@ private fun StreamingCard(status: StreamStatus.Streaming, level: Float, framesSe
                     Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(MicColors.Teal),
+                        .background(pal.teal),
                 )
                 Spacer(Modifier.width(10.dp))
                 Column {
@@ -296,16 +300,16 @@ private fun StreamingCard(status: StreamStatus.Streaming, level: Float, framesSe
                         "Transmitiendo en vivo",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MicColors.Text,
+                        color = pal.text,
                     )
-                    Text(status.serverName, fontSize = 13.sp, color = MicColors.Muted)
+                    Text(status.serverName, fontSize = 13.sp, color = pal.muted)
                 }
             }
 
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Nivel de micrófono", fontSize = 12.5.sp, color = MicColors.Muted)
-                Text("${(level * 100).roundToInt()} %", fontSize = 12.5.sp, color = MicColors.Muted)
+                Text("Nivel de micrófono", fontSize = 12.5.sp, color = pal.muted)
+                Text("${(level * 100).roundToInt()} %", fontSize = 12.5.sp, color = pal.muted)
             }
             Spacer(Modifier.height(8.dp))
             Box(
@@ -313,14 +317,14 @@ private fun StreamingCard(status: StreamStatus.Streaming, level: Float, framesSe
                     .fillMaxWidth()
                     .height(10.dp)
                     .clip(RoundedCornerShape(5.dp))
-                    .background(MicColors.CardElevated),
+                    .background(pal.cardElevated),
             ) {
                 Box(
                     Modifier
                         .fillMaxWidth(level.coerceIn(0f, 1f))
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(5.dp))
-                        .background(if (level > 0.85f) MicColors.Amber else MicColors.Teal),
+                        .background(if (level > 0.85f) pal.amber else pal.teal),
                 )
             }
 
@@ -339,8 +343,8 @@ private fun StreamingCard(status: StreamStatus.Streaming, level: Float, framesSe
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MicColors.Red,
-                    contentColor = Color(0xFF2B0D0D),
+                    containerColor = pal.red,
+                    contentColor = pal.onRed,
                 ),
             ) {
                 Icon(painterResource(R.drawable.ic_stop), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -353,17 +357,20 @@ private fun StreamingCard(status: StreamStatus.Streaming, level: Float, framesSe
 
 @Composable
 private fun StatColumn(label: String, value: String, modifier: Modifier = Modifier) {
+    val pal = LocalMicPalette.current
     Column(modifier) {
-        Text(value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MicColors.Text)
-        Text(label, fontSize = 11.5.sp, color = MicColors.Muted)
+        Text(value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = pal.text)
+        Text(label, fontSize = 11.5.sp, color = pal.muted)
     }
 }
 
 @Composable
 private fun ErrorCard(message: String, onDismiss: () -> Unit) {
+    val pal = LocalMicPalette.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MicColors.RedContainer),
+        colors = CardDefaults.cardColors(containerColor = pal.redContainer),
         shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, pal.border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(18.dp)) {
@@ -371,14 +378,14 @@ private fun ErrorCard(message: String, onDismiss: () -> Unit) {
                 "No se pudo conectar",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFFFC9C9),
+                color = pal.dangerText,
             )
             Spacer(Modifier.height(6.dp))
-            Text(message, fontSize = 13.5.sp, lineHeight = 19.sp, color = Color(0xFFFFDADA))
+            Text(message, fontSize = 13.5.sp, lineHeight = 19.sp, color = pal.dangerTextSoft)
             Spacer(Modifier.height(4.dp))
             TextButton(
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = MicColors.Teal),
+                colors = ButtonDefaults.textButtonColors(contentColor = pal.teal),
             ) {
                 Text("Entendido", fontWeight = FontWeight.SemiBold)
             }
@@ -388,9 +395,11 @@ private fun ErrorCard(message: String, onDismiss: () -> Unit) {
 
 @Composable
 private fun PermissionCard(onOpenSettings: () -> Unit) {
+    val pal = LocalMicPalette.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MicColors.Card),
+        colors = CardDefaults.cardColors(containerColor = pal.card),
         shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, pal.border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(18.dp)) {
@@ -398,19 +407,19 @@ private fun PermissionCard(onOpenSettings: () -> Unit) {
                 "Permiso de micrófono necesario",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MicColors.Text,
+                color = pal.text,
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 "MicroPhone necesita acceder al micrófono para poder transmitir. Podés habilitarlo desde los ajustes de la app.",
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
-                color = MicColors.Muted,
+                color = pal.muted,
             )
             Spacer(Modifier.height(4.dp))
             TextButton(
                 onClick = onOpenSettings,
-                colors = ButtonDefaults.textButtonColors(contentColor = MicColors.Teal),
+                colors = ButtonDefaults.textButtonColors(contentColor = pal.teal),
             ) {
                 Text("Abrir ajustes de la app", fontWeight = FontWeight.SemiBold)
             }
@@ -420,6 +429,7 @@ private fun PermissionCard(onOpenSettings: () -> Unit) {
 
 @Composable
 private fun SearchingCard() {
+    val pal = LocalMicPalette.current
     CardBox {
         Column(
             Modifier
@@ -427,20 +437,20 @@ private fun SearchingCard() {
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CircularProgressIndicator(Modifier.size(28.dp), color = MicColors.Teal, strokeWidth = 3.dp)
+            CircularProgressIndicator(Modifier.size(28.dp), color = pal.teal, strokeWidth = 3.dp)
             Spacer(Modifier.height(14.dp))
             Text(
                 "Buscando computadoras…",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MicColors.Text,
+                color = pal.text,
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 "Abrí MicroPhone en la PC y asegurate de que el teléfono y la computadora estén en la misma red Wi-Fi.",
                 fontSize = 12.5.sp,
                 lineHeight = 18.sp,
-                color = MicColors.Muted,
+                color = pal.muted,
                 textAlign = TextAlign.Center,
             )
         }
@@ -449,9 +459,11 @@ private fun SearchingCard() {
 
 @Composable
 private fun ServerCard(server: DiscoveredServer, onClick: () -> Unit) {
+    val pal = LocalMicPalette.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MicColors.Card),
+        colors = CardDefaults.cardColors(containerColor = pal.card),
         shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, pal.border),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
@@ -465,26 +477,26 @@ private fun ServerCard(server: DiscoveredServer, onClick: () -> Unit) {
                 Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(MicColors.TealDark),
+                    .background(pal.tealDark),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     painterResource(R.drawable.ic_computer),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(MicColors.Teal),
+                    colorFilter = ColorFilter.tint(pal.teal),
                 )
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(server.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MicColors.Text)
-                Text("Tocá para conectar", fontSize = 12.5.sp, color = MicColors.Muted)
+                Text(server.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = pal.text)
+                Text("Tocá para conectar", fontSize = 12.5.sp, color = pal.muted)
             }
             Image(
                 painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                colorFilter = ColorFilter.tint(MicColors.Muted),
+                colorFilter = ColorFilter.tint(pal.muted),
             )
         }
     }
@@ -493,6 +505,7 @@ private fun ServerCard(server: DiscoveredServer, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ManualConnectSection(onConnect: (DiscoveredServer) -> Unit) {
+    val pal = LocalMicPalette.current
     var open by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -502,7 +515,7 @@ private fun ManualConnectSection(onConnect: (DiscoveredServer) -> Unit) {
             Text(
                 if (open) "Ocultar conexión manual" else "¿No aparece tu computadora?",
                 fontSize = 13.sp,
-                color = MicColors.Muted,
+                color = pal.muted,
             )
         }
         if (open) {
@@ -518,20 +531,22 @@ private fun ManualConnectSection(onConnect: (DiscoveredServer) -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MicColors.Teal,
-                    unfocusedBorderColor = MicColors.Border,
-                    focusedLabelColor = MicColors.Teal,
-                    unfocusedLabelColor = MicColors.Muted,
-                    focusedTextColor = MicColors.Text,
-                    unfocusedTextColor = MicColors.Text,
-                    cursorColor = MicColors.Teal,
+                    focusedContainerColor = pal.card,
+                    unfocusedContainerColor = pal.card,
+                    focusedBorderColor = pal.teal,
+                    unfocusedBorderColor = pal.border,
+                    focusedLabelColor = pal.teal,
+                    unfocusedLabelColor = pal.muted,
+                    focusedTextColor = pal.text,
+                    unfocusedTextColor = pal.text,
+                    cursorColor = pal.teal,
                 ),
             )
             if (error != null) {
                 Text(
                     error ?: "",
                     fontSize = 12.sp,
-                    color = MicColors.Red,
+                    color = pal.red,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp, start = 4.dp),
@@ -577,17 +592,19 @@ private fun parseManualAddress(input: String): DiscoveredServer? {
 
 @Composable
 private fun DevUsbSection() {
+    val pal = LocalMicPalette.current
     val context = LocalContext.current
     TextButton(
         onClick = { MicStreamService.startDevUsb(context) },
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text("[DEV] Conectar por USB (adb reverse, TCP)", fontSize = 12.sp, color = MicColors.Amber)
+        Text("[DEV] Conectar por USB (adb reverse, TCP)", fontSize = 12.sp, color = pal.amber)
     }
 }
 
 @Composable
 private fun BatteryHint(active: Boolean) {
+    val pal = LocalMicPalette.current
     val context = LocalContext.current
     val pm = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     val ignoring = remember(active) { pm.isIgnoringBatteryOptimizations(context.packageName) }
@@ -612,7 +629,7 @@ private fun BatteryHint(active: Boolean) {
             Text(
                 "¿Se corta al bloquear el teléfono? Desactivar el ahorro de batería",
                 fontSize = 12.sp,
-                color = MicColors.Muted,
+                color = pal.muted,
                 textAlign = TextAlign.Center,
             )
         }
